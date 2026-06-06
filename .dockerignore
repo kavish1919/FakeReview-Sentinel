@@ -1,0 +1,24 @@
+# Python cache files
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+**/*.pyd
+
+# Local virtual environment
+venv/
+.venv/
+env/
+
+# Data and Notebooks
+data/processed/
+data/raw/
+data/*.csv
+notebooks/
+
+# IDE & Configs
+.git/
+.gitignore
+.vscode/
+.idea/
+.pytest_cache/
+.gemini/

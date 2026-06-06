@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FakeReview Sentinel</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-body: #f8fafc;
+            --bg-panel: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border-light: #e2e8f0;
+            --accent-primary: #2563eb;
+            --accent-hover: #1d4ed8;
+            --color-fake: #dc2626;
+            --color-fake-bg: #fef2f2;
+            --color-genuine: #059669;
+            --color-genuine-bg: #ecfdf5;
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            line-height: 1.5;
+            padding: 2rem;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        header {
+            margin-bottom: 2.5rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        h1 {
+            font-size: 1.75rem;
+            font-weight: 600;
+            color: var(--text-main);
+            margin-bottom: 0.25rem;
+            letter-spacing: -0.025em;
+        }
+
+        p.subtitle {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        /* Tabs Navigation */
+        .tabs {
+            display: flex;
+            gap: 2rem;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            font-weight: 500;
+            padding: 0.75rem 0;
+            cursor: pointer;
+            position: relative;
+            transition: color 0.2s ease;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-main);
+        }
+
+        .tab-btn.active {
+            color: var(--accent-primary);
+        }
+
+        .tab-btn.active::after {
+            content: '';
+            position: absolute;
+            bottom: -1px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background-color: var(--accent-primary);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active-tab {
+            display: block;
+        }
+
+        /* Layout */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+
+        .panel {
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-light);
+            border-radius: 8px;
+            padding: 1.5rem;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .panel-header {
+            margin-bottom: 1.25rem;
+        }
+
+        h2 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .panel-desc {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        /* Form Controls */
+        textarea {
+            width: 100%;
+            height: 120px;
+            background-color: #fff;
+            border: 1px solid var(--border-light);
+            color: var(--text-main);
+            padding: 0.75rem;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 0.9rem;
+            resize: vertical;
+            margin-bottom: 1rem;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        textarea::placeholder {
+            color: #94a3b8;
+        }
+
+        button.primary-btn {
+            background-color: var(--accent-primary);
+            color: white;
+            border: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: 6px;
+            font-weight: 500;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: background-color 0.15s;
+            width: 100%;
+        }
+
+        button.primary-btn:hover {
+            background-color: var(--accent-hover);
+        }
+
+        /* Verdict Box */
+        .verdict-box {
+            text-align: center;
+            padding: 1.5rem;
+            border-radius: 6px;
+            background-color: var(--bg-body);
+            border: 1px solid var(--border-light);
+            margin-bottom: 1.5rem;
+            display: none;
+        }
+
+        .verdict-box.show {
+            display: block;
+        }
+
+        .verdict-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .verdict-FAKE {
+            color: var(--color-fake);
+            background-color: var(--color-fake-bg);
+            border-color: #fecaca;
+        }
+
+        .verdict-GENUINE {
+            color: var(--color-genuine);
+            background-color: var(--color-genuine-bg);
+            border-color: #a7f3d0;
+        }
+
+        .confidence-row {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            margin-top: 0.5rem;
+        }
+
+        .confidence-meter {
+            height: 6px;
+            background-color: var(--border-light);
+            border-radius: 3px;
+            margin: 0.75rem 0 0.5rem 0;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            width: 0%;
+            transition: width 0.5s ease-out;
+        }
+
+        .fill-fake { background-color: var(--color-fake); }
+        .fill-genuine { background-color: var(--color-genuine); }
+
+        /* Signals List */
+        .signals-list {
+            display: none;
+            margin-top: 1.5rem;
+        }
+
+        .signals-list.show {
+            display: block;
+        }
+
+        .signals-header {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-main);
+            margin-bottom: 0.75rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .signal-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            font-size: 0.875rem;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .signal-name {
+            color: var(--text-muted);
+        }
+
+        .signal-value {
+            font-weight: 500;
+            color: var(--text-main);
+        }
+
+        /* File Upload */
+        .upload-area {
+            border: 1px dashed #cbd5e1;
+            background-color: #f8fafc;
+            padding: 2rem;
+            text-align: center;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.15s;
+            margin-bottom: 1rem;
+        }
+
+        .upload-area:hover {
+            border-color: var(--accent-primary);
+            background-color: #eff6ff;
+        }
+
+        .upload-area p {
+            font-size: 0.9rem;
+            color: var(--text-main);
+            font-weight: 500;
+        }
+
+        .upload-area small {
+            color: var(--text-muted);
+            font-weight: 400;
+        }
+
+        .upload-area input {
+            display: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin-top: 0.75rem;
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+
+        /* Metrics Grid */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+        }
+
+        .metric-card {
+            background-color: #fff;
+            border: 1px solid var(--border-light);
+            padding: 1rem;
+            border-radius: 6px;
+        }
+
+        .metric-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 0.25rem;
+            font-weight: 500;
+        }
+
+        .metric-value {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        /* Architecture List */
+        .arch-item {
+            padding: 1rem;
+            border: 1px solid var(--border-light);
+            border-radius: 6px;
+            margin-bottom: 0.75rem;
+            background-color: #fff;
+        }
+
+        .arch-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.25rem;
+        }
+
+        .arch-title {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-main);
+        }
+
+        .arch-weight {
+            font-size: 0.75rem;
+            background-color: #f1f5f9;
+            color: var(--text-muted);
+            padding: 0.15rem 0.5rem;
+            border-radius: 12px;
+            font-weight: 500;
+        }
+
+        .arch-desc {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        /* SHAP Buttons */
+        .shap-toggles {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .shap-btn {
+            background: #fff;
+            border: 1px solid var(--border-light);
+            color: var(--text-muted);
+            padding: 0.4rem 0.75rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .shap-btn:hover {
+            color: var(--text-main);
+            border-color: #cbd5e1;
+        }
+
+        .shap-btn.active {
+            background: #f1f5f9;
+            color: var(--text-main);
+            border-color: #cbd5e1;
+        }
+
+        .shap-img-wrapper {
+            border: 1px solid var(--border-light);
+            border-radius: 6px;
+            padding: 0.5rem;
+            background-color: #fff;
+            min-height: 300px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>FakeReview Sentinel</h1>
+            <p class="subtitle">Product Review Fraud Detection & Analysis</p>
+        </header>
+
+        <!-- Tab Controls -->
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab(this, 'analyst-tab')">Review Analysis</button>
+            <button class="tab-btn" onclick="switchTab(this, 'xai-tab')">Model Details & Metrics</button>
+        </div>
+
+        <!-- Tab 1: Review Analyst -->
+        <div id="analyst-tab" class="tab-content active-tab">
+            <div class="dashboard-grid">
+                
+                <!-- Left Column -->
+                <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+                    <div class="panel">
+                        <div class="panel-header">
+                            <h2>Analyze Single Review</h2>
+                        </div>
+                        <textarea id="reviewInput" placeholder="Enter review text to analyze..."></textarea>
+                        <button id="analyzeBtn" class="primary-btn" onclick="analyzeReview()">Run Analysis</button>
+                        <div id="singleLoading" class="loading">Processing through ensemble...</div>
+                    </div>
+
+                    <div class="panel">
+                        <div class="panel-header">
+                            <h2>Batch Analysis</h2>
+                            <div class="panel-desc">Process multiple reviews via CSV upload.</div>
+                        </div>
+                        <div class="upload-area" onclick="document.getElementById('csvUpload').click()">
+                            <p id="uploadText">Select CSV File</p>
+                            <small>Requires 'review_text' column</small>
+                            <input type="file" id="csvUpload" accept=".csv" onchange="handleFileUpload(event)">
+                        </div>
+                        <button id="batchBtn" class="primary-btn" onclick="analyzeBatch()" style="display:none;">Process Batch</button>
+                        <div id="batchLoading" class="loading">Processing records...</div>
+                    </div>
+                </div>
+
+                <!-- Right Column -->
+                <div>
+                    <div class="panel" style="height: 100%;">
+                        <div class="panel-header">
+                            <h2>Detection Results</h2>
+                        </div>
+                        
+                        <div id="placeholderResult" style="text-align: center; color: var(--text-muted); padding: 4rem 0; font-size: 0.9rem;">
+                            Results will appear here after analysis.
+                        </div>
+
+                        <div id="verdictBox" class="verdict-box">
+                            <div id="verdictText" class="verdict-title">--</div>
+                            <div class="confidence-row">
+                                Certainty: <span id="confidenceText" style="font-weight: 500; color: var(--text-main);">--</span>
+                                &nbsp;|&nbsp; 
+                                Prob(Fake): <span id="probText" style="font-weight: 500; color: var(--text-main);">0</span>%
+                            </div>
+                            <div class="confidence-meter">
+                                <div id="confidenceFill" class="confidence-fill"></div>
+                            </div>
+                        </div>
+
+                        <div id="signalsContainer" class="signals-list">
+                            <div class="signals-header">Key Drivers (SHAP)</div>
+                            <div id="signalsList"></div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Tab 2: Model Insights & XAI -->
+        <div id="xai-tab" class="tab-content">
+            <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+                
+                <!-- Performance Metrics Panel -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2>Performance Metrics</h2>
+                        <div class="panel-desc">Validation performance on holdout test set.</div>
+                    </div>
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <div class="metric-label">Accuracy</div>
+                            <div id="metric-accuracy" class="metric-value">--</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Precision</div>
+                            <div id="metric-precision" class="metric-value">--</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Recall</div>
+                            <div id="metric-recall" class="metric-value">--</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">F1 Score</div>
+                            <div id="metric-f1" class="metric-value">--</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">ROC-AUC</div>
+                            <div id="metric-auc" class="metric-value">--</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dashboard-grid">
+                    <!-- Ensemble Weights Panel -->
+                    <div class="panel">
+                        <div class="panel-header">
+                            <h2>Ensemble Architecture</h2>
+                            <div class="panel-desc">Component models and soft-voting weights.</div>
+                        </div>
+                        
+                        <div class="arch-item">
+                            <div class="arch-header">
+                                <span class="arch-title">NLP Classifier (Naive Bayes)</span>
+                                <span class="arch-weight">Weight: 1 (20%)</span>
+                            </div>
+                            <div class="arch-desc">TF-IDF word & bigram features from raw text.</div>
+                        </div>
+                        
+                        <div class="arch-item">
+                            <div class="arch-header">
+                                <span class="arch-title">Behavioral Classifier (RF)</span>
+                                <span class="arch-weight">Weight: 2 (40%)</span>
+                            </div>
+                            <div class="arch-desc">Reviewer statistics and rating deviation metadata.</div>
+                        </div>
+
+                        <div class="arch-item">
+                            <div class="arch-header">
+                                <span class="arch-title">Core Engine (XGBoost)</span>
+                                <span class="arch-weight">Weight: 2 (40%)</span>
+                            </div>
+                            <div class="arch-desc">Gradient Boosted Trees on full merged feature set.</div>
+                        </div>
+                    </div>
+
+                    <!-- SHAP Explainer Panel -->
+                    <div class="panel">
+                        <div class="panel-header">
+                            <h2>Explainable AI (SHAP)</h2>
+                            <div class="panel-desc">Global feature importance for the XGBoost component.</div>
+                        </div>
+                        
+                        <div class="shap-toggles">
+                            <button id="shapSummaryBtn" class="shap-btn active" onclick="toggleShap('summary')">Importance</button>
+                            <button id="shapDotBtn" class="shap-btn" onclick="toggleShap('dot')">Impact</button>
+                        </div>
+
+                        <div class="shap-img-wrapper">
+                            <img id="shapImage" src="/model/shap/shap_summary.png" alt="SHAP Plot" style="max-width: 100%; height: auto;">
+                        </div>
+                    </div>
+                </div>
+                
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = ''; 
+        let modelInfoLoaded = false;
+
+        function switchTab(btnElement, tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active-tab'));
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            
+            document.getElementById(tabId).classList.add('active-tab');
+            btnElement.classList.add('active');
+            
+            if (tabId === 'xai-tab') {
+                loadModelInfo();
+            }
+        }
+
+        function toggleShap(type) {
+            const img = document.getElementById('shapImage');
+            const summaryBtn = document.getElementById('shapSummaryBtn');
+            const dotBtn = document.getElementById('shapDotBtn');
+            
+            // Add a cache-buster to force the browser to fetch the image
+            const cacheBuster = '?t=' + new Date().getTime();
+            
+            if (type === 'summary') {
+                img.src = `${API_URL}/model/shap/shap_summary.png` + cacheBuster;
+                summaryBtn.classList.add('active');
+                dotBtn.classList.remove('active');
+            } else {
+                img.src = `${API_URL}/model/shap/shap_dot_plot.png` + cacheBuster;
+                summaryBtn.classList.remove('active');
+                dotBtn.classList.add('active');
+            }
+        }
+
+        async function loadModelInfo() {
+            if (modelInfoLoaded) return;
+            try {
+                const res = await fetch(`${API_URL}/model/info`);
+                const data = await res.json();
+                if (data.metrics) {
+                    document.getElementById('metric-accuracy').textContent = (data.metrics.accuracy * 100).toFixed(1) + '%';
+                    document.getElementById('metric-precision').textContent = (data.metrics.precision * 100).toFixed(1) + '%';
+                    document.getElementById('metric-recall').textContent = (data.metrics.recall * 100).toFixed(1) + '%';
+                    document.getElementById('metric-f1').textContent = (data.metrics.f1_score * 100).toFixed(1) + '%';
+                    document.getElementById('metric-auc').textContent = (data.metrics.roc_auc * 100).toFixed(1) + '%';
+                    modelInfoLoaded = true;
+                }
+            } catch (err) {
+                console.error("Error loading model info:", err);
+            }
+        }
+
+        async function analyzeReview() {
+            const text = document.getElementById('reviewInput').value;
+            if (!text.trim()) return;
+
+            document.getElementById('analyzeBtn').style.display = 'none';
+            document.getElementById('singleLoading').style.display = 'block';
+            document.getElementById('placeholderResult').style.display = 'none';
+            
+            try {
+                const res = await fetch(`${API_URL}/predict`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ review: text })
+                });
+                
+                const data = await res.json();
+                if (data.error) throw new Error(data.error);
+                
+                displayResults(data);
+            } catch (err) {
+                alert("Error: " + err.message);
+            } finally {
+                document.getElementById('analyzeBtn').style.display = 'block';
+                document.getElementById('singleLoading').style.display = 'none';
+            }
+        }
+
+        function displayResults(data) {
+            const verdictBox = document.getElementById('verdictBox');
+            const verdictText = document.getElementById('verdictText');
+            const probText = document.getElementById('probText');
+            const confidenceText = document.getElementById('confidenceText');
+            const fill = document.getElementById('confidenceFill');
+            
+            verdictBox.classList.add('show');
+            
+            // Clean up previous classes
+            verdictBox.classList.remove('verdict-FAKE', 'verdict-GENUINE');
+            fill.classList.remove('fill-fake', 'fill-genuine');
+
+            verdictText.textContent = data.verdict;
+            verdictBox.classList.add('verdict-' + data.verdict);
+            
+            probText.textContent = data.fake_probability;
+            confidenceText.textContent = data.confidence;
+            
+            fill.style.width = data.fake_probability + '%';
+            fill.classList.add(data.verdict === 'FAKE' ? 'fill-fake' : 'fill-genuine');
+
+            // Display Signals
+            if (data.top_signals && data.top_signals.length > 0) {
+                document.getElementById('signalsContainer').classList.add('show');
+                const list = document.getElementById('signalsList');
+                list.innerHTML = '';
+                
+                data.top_signals.forEach(sig => {
+                    const formattedFeature = sig.feature.replace(/_/g, ' ');
+                    const val = sig.value !== null ? sig.value : 'N/A';
+                    const imp = sig.importance;
+                    const sign = imp > 0 ? '+' : '';
+                    
+                    list.innerHTML += `
+                        <div class="signal-item">
+                            <span class="signal-name">${formattedFeature}</span>
+                            <span class="signal-value">${val} <span style="color:var(--text-muted); font-size: 0.8em; font-weight: 400; margin-left: 4px;">(${sign}${imp.toFixed(3)})</span></span>
+                        </div>
+                    `;
+                });
+            } else {
+                document.getElementById('signalsContainer').classList.remove('show');
+            }
+        }
+
+        let selectedFile = null;
+
+        function handleFileUpload(e) {
+            if(e.target.files.length > 0) {
+                selectedFile = e.target.files[0];
+                document.getElementById('uploadText').textContent = selectedFile.name;
+                document.getElementById('batchBtn').style.display = 'block';
+            }
+        }
+
+        async function analyzeBatch() {
+            if (!selectedFile) return;
+
+            document.getElementById('batchBtn').style.display = 'none';
+            document.getElementById('batchLoading').style.display = 'block';
+
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+
+            try {
+                const res = await fetch(`${API_URL}/batch`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await res.json();
+                if (data.error) throw new Error(data.error);
+                
+                alert(`Successfully processed ${data.count} reviews! Check browser console for JSON results.`);
+                console.log(data.results);
+                
+            } catch (err) {
+                alert("Error: " + err.message);
+            } finally {
+                document.getElementById('batchBtn').style.display = 'block';
+                document.getElementById('batchLoading').style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>
